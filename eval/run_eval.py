@@ -8,17 +8,29 @@ Reports two numbers:
     (only computed if a generation backend is reachable; retrieval can be graded standalone)
 
 Usage:
-    python -m eval.run_eval [--top-k 5]
+    python -m eval.run_eval [--top-k 5] [--agent]
+
+--agent grades the tool-using agent (rag/agent.py) instead of one-shot RAG. Both modes record
+per-question latency and provider-reported tokens and print p50/p95 at the end.
 """
 import argparse
 import json
+import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
 load_dotenv()
+# Model answers contain symbols like "μ" and "≈"; Windows consoles and redirected output default
+# to a legacy code page that cannot encode them and would crash the run partway through.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+os.environ.setdefault("METRICS_LOG", "off")  # the eval prints its own summary; keep the app log clean
 
 from rag.rag import retrieve, build_prompt
 from rag.llm_backend import get_backend, BackendError
+from rag import metrics
 
 QUESTIONS_PATH = Path(__file__).resolve().parent / "questions.json"
 
@@ -42,7 +54,7 @@ def grade_answer(answer_text, expect_answer_contains):
     return all(term.lower() in lower for term in expect_answer_contains)
 
 
-def run(top_k=5):
+def run(top_k=5, agent=False):
     questions = json.loads(QUESTIONS_PATH.read_text(encoding="utf-8"))
 
     try:
@@ -55,18 +67,29 @@ def run(top_k=5):
 
     results = []
     for q in questions:
-        chunks = retrieve(q["question"], top_k=top_k)
+        meter = metrics.Meter()
+        chunks = meter.wrap_retrieve(retrieve)(q["question"], top_k=top_k)
         retrieval_ok = grade_retrieval(chunks, q["expect_source_contains"])
         fact_ok = grade_fact(chunks, q["expect_answer_contains"])
 
-        answer_text, answer_ok = None, None
-        if backend is not None:
+        answer_text, answer_ok, m, extra = None, None, None, {}
+        if backend is not None and agent:
+            from rag.agent import run_agent
+            res = run_agent(q["question"], backend=backend)
+            m = res["metrics"]
+            answer_text = res["answer"] if res["error"] is None else f"[agent failed: {res['error']}]"
+            answer_ok = grade_answer(res["answer"], q["expect_answer_contains"]) if res["answer"] else False
+            extra = {"tool_calls": len(res["tool_calls"]), "auto_search": any(t["auto"] for t in res["tool_calls"]),
+                     "warnings": res["warnings"]}
+        elif backend is not None:
             prompt = build_prompt(q["question"], chunks)
             try:
-                answer_text = backend.generate(prompt)
+                answer_text = meter.wrap_backend(backend).generate(prompt)
                 answer_ok = grade_answer(answer_text, q["expect_answer_contains"])
             except BackendError as e:
                 answer_text = f"[generation failed: {e}]"
+                answer_ok = False
+            m = meter.result(backend.name, getattr(backend, "model", None))
 
         results.append({
             "question": q["question"],
@@ -75,7 +98,10 @@ def run(top_k=5):
             "answer_ok": answer_ok,
             "top_sources": [f"{c['source']} {c['loc']}" for c in chunks],
             "answer": answer_text,
+            "metrics": m,
+            **extra,
         })
+        print(f"  {len(results)}/{len(questions)} answer:{'PASS' if answer_ok else ('FAIL' if answer_ok is False else '-')}", flush=True)
 
     n = len(results)
     retrieval_hits = sum(r["retrieval_ok"] for r in results)
@@ -99,7 +125,16 @@ def run(top_k=5):
             print(f"    answer: {r['answer'][:200]}")
         print()
 
-    out_path = Path(__file__).resolve().parent / "results.json"
+    measured = [r["metrics"] for r in results if r["metrics"]]
+    if measured:
+        lines = [{"endpoint": "agent" if agent else "query", "ok": True, **mm} for mm in measured]
+        s = metrics.summarize(lines)["agent" if agent else "query"]
+        print(f"Latency p50/p95: total {s['total_p50']}/{s['total_p95']} ms, "
+              f"generation {s['generation_p50']}/{s['generation_p95']} ms, retrieval {s['retrieval_p50']}/{s['retrieval_p95']} ms")
+        print(f"Tokens per answer: avg in {s['avg_input_tokens']}, avg out {s['avg_output_tokens']}; "
+              f"total cost {'$' + format(s['total_cost_usd'], '.4f') if s['total_cost_usd'] is not None else 'unknown (no prices set)'}")
+
+    out_path = Path(__file__).resolve().parent / ("results_agent.json" if agent else "results.json")
     out_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
     print(f"Full results written to {out_path}")
 
@@ -107,5 +142,6 @@ def run(top_k=5):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--agent", action="store_true", help="grade the tool-using agent instead of one-shot RAG")
     args = parser.parse_args()
-    run(top_k=args.top_k)
+    run(top_k=args.top_k, agent=args.agent)

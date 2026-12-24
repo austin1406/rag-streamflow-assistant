@@ -155,3 +155,39 @@ def test_non_reasoning_models_do_not_get_a_reasoning_effort(groq, monkeypatch):
     get_backend().generate("hi")
 
     assert "reasoning_effort" not in sent
+
+
+def test_network_failure_is_retried_then_becomes_backend_error(monkeypatch):
+    import requests
+    from rag import llm_backend
+    calls = []
+
+    def fail(url, **kwargs):
+        calls.append(url)
+        raise requests.exceptions.ConnectionError("Failed to resolve 'api.groq.com'")
+
+    monkeypatch.setattr(llm_backend.requests, "post", fail)
+    monkeypatch.setattr(llm_backend, "_sleep", lambda s: None)
+    with pytest.raises(llm_backend.BackendError, match="network error calling api.groq.com"):
+        llm_backend._post_with_retry("https://api.groq.com/openai/v1/chat/completions", json={})
+    assert len(calls) == llm_backend.MAX_RETRIES + 1
+
+
+def test_network_blip_recovers_on_retry(monkeypatch):
+    import requests
+    from rag import llm_backend
+
+    class Ok:
+        status_code = 200
+
+    outcomes = [requests.exceptions.ConnectionError("blip"), Ok()]
+
+    def flaky(url, **kwargs):
+        o = outcomes.pop(0)
+        if isinstance(o, Exception):
+            raise o
+        return o
+
+    monkeypatch.setattr(llm_backend.requests, "post", flaky)
+    monkeypatch.setattr(llm_backend, "_sleep", lambda s: None)
+    assert llm_backend._post_with_retry("https://api.groq.com/x", json={}).status_code == 200

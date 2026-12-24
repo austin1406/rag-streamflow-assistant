@@ -30,9 +30,17 @@ def _retry_wait(response, attempt: int) -> float:
 
 
 def _post_with_retry(url: str, **kwargs):
-    """POST that waits and retries on rate limits (429) and temporary server errors."""
+    """POST that waits and retries on rate limits (429), temporary server errors and network
+    failures (DNS, dropped connection, timeout). A network failure that outlasts the retries
+    becomes a BackendError, so one bad request fails one answer instead of crashing the caller."""
     for attempt in range(MAX_RETRIES + 1):
-        response = requests.post(url, **kwargs)
+        try:
+            response = requests.post(url, **kwargs)
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            if attempt == MAX_RETRIES:
+                raise BackendError(f"network error calling {url.split('/')[2]}: {type(e).__name__}") from e
+            _sleep(2.0 ** (attempt + 1))
+            continue
         if response.status_code not in (429, 500, 502, 503) or attempt == MAX_RETRIES:
             return response
         _sleep(_retry_wait(response, attempt))
