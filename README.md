@@ -270,7 +270,7 @@ pip install -r requirements.txt   # includes pytest
 pytest -v
 ```
 
-103 Python tests (plus 26 Java tests in `eval-api/`) across these layers:
+107 Python tests (plus 26 Java tests in `eval-api/`) across these layers:
 - **`tests/test_chunk.py`, `tests/test_extract.py`** — unit tests for the pure chunking
   logic and the PDF/PPTX/Python extraction functions, run against the real files in
   `data/raw/` (not mocks), asserting known content actually gets extracted correctly.
@@ -283,6 +283,10 @@ pytest -v
   the build on a real regression.
 - **`tests/test_hybrid.py`** — tokenizing, reciprocal rank fusion and near-duplicate
   skipping; `test_retrieval.py` also fails the build if hybrid ever scores below vector-only.
+- **`retrieval-eval` CI job** — builds the index, scores every retrieval strategy on the 50
+  questions, writes the table (with changes against the committed baseline) to the run
+  summary, uploads per-question results, and fails if the default strategy loses more than
+  one fact or scores below vector-only. `tests/test_compare_retrieval.py` covers the gate.
 - **`tests/test_mcp_server.py`** — the MCP server through a real MCP client (see above).
 - **`tests/test_tools.py`, `tests/test_agent.py`** — the agent's tools and loop, driven by a
   scripted fake backend (no network, no API keys): reply parsing, citation mapping,
