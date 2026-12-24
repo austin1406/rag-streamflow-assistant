@@ -143,6 +143,48 @@ SQL tool allows a single `SELECT` only, on a read-only connection with a SQLite 
 row limit, and time limit; the loop stops after 4 steps; and any citation that does not match
 a passage the agent actually retrieved is dropped and reported in `warnings`.
 
+## MCP server
+
+`rag/mcp_server.py` exposes the assistant's tools over the
+[Model Context Protocol](https://modelcontextprotocol.io), so any MCP client (Claude Desktop,
+Cursor, VS Code, the MCP Inspector, another agent) can search the report and query the
+evaluation results. It wraps the same functions as the built-in agent, so argument
+validation and the three-layer read-only SQL protection are shared, not duplicated.
+
+| Kind | Name | What it does |
+|---|---|---|
+| tool | `search_documents(query, top_k=5, mode=None)` | hybrid retrieval; `mode` can be `dense` or `rerank` |
+| tool | `query_eval_results(sql)` | one read-only `SELECT`, at most 50 rows |
+| resource | `eval://schema` | the eval database schema, so a client can write valid SQL |
+| resource | `docs://sources` | indexed documents and chunk counts |
+
+Both tools are annotated read-only. Bad input (empty query, `top_k` over 10, a write
+statement) comes back as an MCP tool error the client's model can read and correct.
+
+```bash
+python -m rag.ingest && python -m rag.eval_db   # build the index and eval database once
+python -m rag.mcp_server                        # stdio
+python -m rag.mcp_server --http --port 8765     # streamable HTTP
+```
+
+Claude Desktop (`claude_desktop_config.json`), with paths for your machine:
+
+```json
+{
+  "mcpServers": {
+    "streamflow-rag": {
+      "command": "/path/to/venv/bin/python",
+      "args": ["-m", "rag.mcp_server"],
+      "cwd": "/path/to/rag-streamflow-assistant"
+    }
+  }
+}
+```
+
+`tests/test_mcp_server.py` drives the server through a real MCP client over the in-memory
+transport: tool listing and schemas, read-only annotations, mode pass-through, tool errors
+for bad input and SQL writes, and resources.
+
 ## Evaluation history API (Spring Boot)
 
 `eval-api/` is a small Java service that stores every evaluation run so hit rates can be
@@ -228,7 +270,7 @@ pip install -r requirements.txt   # includes pytest
 pytest -v
 ```
 
-89 Python tests (plus 26 Java tests in `eval-api/`) across these layers:
+103 Python tests (plus 26 Java tests in `eval-api/`) across these layers:
 - **`tests/test_chunk.py`, `tests/test_extract.py`** — unit tests for the pure chunking
   logic and the PDF/PPTX/Python extraction functions, run against the real files in
   `data/raw/` (not mocks), asserting known content actually gets extracted correctly.
@@ -236,9 +278,12 @@ pytest -v
   the pluggable backend, with no network calls.
 - **`tests/test_retrieval.py`** — an integration test that builds the real vector index
   into a scratch directory and asserts retrieval hit-rate stays at or above 60% (measured
-  baseline is 80%; the margin absorbs minor embedding-model drift without going flaky).
+  92% with hybrid on 50 questions; the margin absorbs minor embedding-model drift without going flaky).
   This formalizes what `eval/run_eval.py` measures manually into an assertion that fails
   the build on a real regression.
+- **`tests/test_hybrid.py`** — tokenizing, reciprocal rank fusion and near-duplicate
+  skipping; `test_retrieval.py` also fails the build if hybrid ever scores below vector-only.
+- **`tests/test_mcp_server.py`** — the MCP server through a real MCP client (see above).
 - **`tests/test_tools.py`, `tests/test_agent.py`** — the agent's tools and loop, driven by a
   scripted fake backend (no network, no API keys): reply parsing, citation mapping,
   hallucinated-citation handling, retries, the step limit, and SQL safety (every write or
