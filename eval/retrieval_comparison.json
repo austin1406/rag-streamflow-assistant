@@ -4,10 +4,10 @@
     {
       "mode": "dense",
       "dedupe": false,
-      "questions": 15,
-      "source_hits": 12,
-      "fact_hits": 13,
-      "ms_per_query": 232.9,
+      "questions": 50,
+      "source_hits": 36,
+      "fact_hits": 40,
+      "ms_per_query": 92.3,
       "misses": [
         {
           "question": "What loss function was used to train the LSTM, and why?",
@@ -26,6 +26,76 @@
         },
         {
           "question": "Which site shows the most severe DACP under-coverage across all four targets?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "How many daily observations does each site's dataset contain?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "What years does the streamflow data cover?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What dropout rate is used in the fully connected head?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "What are the layer sizes of the fully connected head after the LSTM?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What R-squared did the LSTM achieve at Easy Pass?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "What R-squared did the LSTM achieve at Touchet?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "What R-squared did the LSTM achieve at Paradise?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "What is the MRE at Touchet?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What is the maximum discharge at Easy Pass?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "Which two sites show systematic DACP under-coverage?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "Which watershed had the weakest goodness of fit, and what share of the variance did it explain?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "When the partition parameter starts at 0.35, what portion of the stored errors is thrown away?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "In which journal was the conformal method the project builds on published?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "What training objective is proposed as a future change for the Touchet watershed?",
           "source_ok": false,
           "fact_ok": true
         }
@@ -34,10 +104,10 @@
     {
       "mode": "dense",
       "dedupe": true,
-      "questions": 15,
-      "source_hits": 13,
-      "fact_hits": 13,
-      "ms_per_query": 36.1,
+      "questions": 50,
+      "source_hits": 40,
+      "fact_hits": 40,
+      "ms_per_query": 37.1,
       "misses": [
         {
           "question": "Which site has the highest peak discharge and what is that value?",
@@ -53,19 +123,109 @@
           "question": "Which site shows the most severe DACP under-coverage across all four targets?",
           "source_ok": false,
           "fact_ok": true
+        },
+        {
+          "question": "How many daily observations does each site's dataset contain?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "What dropout rate is used in the fully connected head?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "What are the layer sizes of the fully connected head after the LSTM?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What R-squared did the LSTM achieve at Easy Pass?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "What R-squared did the LSTM achieve at Touchet?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "What R-squared did the LSTM achieve at Paradise?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "What is the MRE at Touchet?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What is the maximum discharge at Easy Pass?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "Which two sites show systematic DACP under-coverage?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "Which watershed had the weakest goodness of fit, and what share of the variance did it explain?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "In which journal was the conformal method the project builds on published?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "What training objective is proposed as a future change for the Touchet watershed?",
+          "source_ok": false,
+          "fact_ok": true
         }
       ]
     },
     {
       "mode": "hybrid",
       "dedupe": false,
-      "questions": 15,
-      "source_hits": 14,
-      "fact_hits": 15,
-      "ms_per_query": 37.2,
+      "questions": 50,
+      "source_hits": 45,
+      "fact_hits": 47,
+      "ms_per_query": 37.7,
       "misses": [
         {
           "question": "What loss function was used to train the LSTM, and why?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What years does the streamflow data cover?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What are the values of mu1 and mu2 in the DACP update?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "What R-squared did the LSTM achieve at Touchet?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "What is the MRE at Touchet?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What is the maximum discharge at Easy Pass?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "What training objective is proposed as a future change for the Touchet watershed?",
           "source_ok": false,
           "fact_ok": true
         }
@@ -74,45 +234,85 @@
     {
       "mode": "hybrid",
       "dedupe": true,
-      "questions": 15,
-      "source_hits": 14,
-      "fact_hits": 15,
-      "ms_per_query": 44.6,
+      "questions": 50,
+      "source_hits": 46,
+      "fact_hits": 48,
+      "ms_per_query": 37.5,
       "misses": [
         {
           "question": "What loss function was used to train the LSTM, and why?",
           "source_ok": false,
           "fact_ok": true
+        },
+        {
+          "question": "What years does the streamflow data cover?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What R-squared did the LSTM achieve at Touchet?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "What is the MRE at Touchet?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What is the maximum discharge at Easy Pass?",
+          "source_ok": true,
+          "fact_ok": false
         }
       ]
     },
     {
       "mode": "rerank",
       "dedupe": false,
-      "questions": 15,
-      "source_hits": 14,
-      "fact_hits": 15,
-      "ms_per_query": 2927.5,
+      "questions": 50,
+      "source_hits": 48,
+      "fact_hits": 49,
+      "ms_per_query": 1934.3,
       "misses": [
         {
           "question": "What loss function was used to train the LSTM, and why?",
           "source_ok": false,
           "fact_ok": true
+        },
+        {
+          "question": "What years does the streamflow data cover?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What R-squared did the LSTM achieve at Touchet?",
+          "source_ok": true,
+          "fact_ok": false
         }
       ]
     },
     {
       "mode": "rerank",
       "dedupe": true,
-      "questions": 15,
-      "source_hits": 14,
-      "fact_hits": 15,
-      "ms_per_query": 1691.9,
+      "questions": 50,
+      "source_hits": 48,
+      "fact_hits": 49,
+      "ms_per_query": 1785.9,
       "misses": [
         {
           "question": "What loss function was used to train the LSTM, and why?",
           "source_ok": false,
           "fact_ok": true
+        },
+        {
+          "question": "What years does the streamflow data cover?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "What R-squared did the LSTM achieve at Touchet?",
+          "source_ok": true,
+          "fact_ok": false
         }
       ]
     }

@@ -20,7 +20,7 @@ def retrieve(question: str, top_k: int = 5, mode: str | None = None, dedupe: boo
     (dense | hybrid | rerank) and RETRIEVAL_DEDUPE (1/0) in the environment."""
     mode = mode or os.getenv("RETRIEVAL_MODE", "hybrid").lower().strip()
     if dedupe is None:
-        dedupe = os.getenv("RETRIEVAL_DEDUPE", "0").strip() in ("1", "true", "yes")
+        dedupe = os.getenv("RETRIEVAL_DEDUPE", "1").strip() in ("1", "true", "yes")
     return retrieval.retrieve(question, top_k=top_k, mode=mode, dedupe=dedupe)
 
 

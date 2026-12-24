@@ -2,76 +2,415 @@
   {
     "question": "What R-squared did the final LSTM model achieve on Bunchgrass Meadow?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["0.954"]
+    "expect_answer_contains": [
+      "0.954"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "What R-squared did the final LSTM model achieve on Swift Creek?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["0.405"]
+    "expect_answer_contains": [
+      "0.405"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "What DACP coverage did Paradise achieve at the 70% target?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["54.1%"]
+    "expect_answer_contains": [
+      "54.1%"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "What value of k_adap was held constant across all coverage targets in the final report?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["0.005"]
+    "expect_answer_contains": [
+      "0.005"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "How many hidden units does each LSTM layer use?",
     "expect_source_contains": null,
-    "expect_answer_contains": ["128"]
+    "expect_answer_contains": [
+      "128"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "What loss function was used to train the LSTM, and why?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["Huber"]
+    "expect_answer_contains": [
+      "Huber"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "What is the ratio between mu2 and mu1 in the DACP update mechanism, and why is it asymmetric?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["17"]
+    "expect_answer_contains": [
+      "17"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "How many days are in the LSTM's sliding input window?",
     "expect_source_contains": null,
-    "expect_answer_contains": ["14"]
+    "expect_answer_contains": [
+      "14"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "What rolling window size does DACP use for calibration residuals?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["180"]
+    "expect_answer_contains": [
+      "180"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "Which site has the highest peak discharge and what is that value?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["Bunchgrass", "2,922"]
+    "expect_answer_contains": [
+      "Bunchgrass",
+      "2,922"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "Who introduced the DACP method this report builds on?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["Zong"]
+    "expect_answer_contains": [
+      "Zong"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "What train/test split ratio was used?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["85", "15"]
+    "expect_answer_contains": [
+      "85",
+      "15"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "What engineered feature captures soil wetness using an exponentially weighted sum of past rainfall?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["API", "Antecedent"]
+    "expect_answer_contains": [
+      "API",
+      "Antecedent"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "Which site shows the most severe DACP under-coverage across all four targets?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["Paradise"]
+    "expect_answer_contains": [
+      "Paradise"
+    ],
+    "kind": "lookup"
   },
   {
     "question": "What optimizer and learning rate were used to train the LSTM?",
     "expect_source_contains": "Final_Report",
-    "expect_answer_contains": ["Adam", "1e-3"]
+    "expect_answer_contains": [
+      "Adam",
+      "1e-3"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "How many daily observations does each site's dataset contain?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "1,461"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What years does the streamflow data cover?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "2019",
+      "2022"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What decay factor is used in the Antecedent Precipitation Index?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "0.08"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What dropout rate is used in the fully connected head?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "0.2"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What are the layer sizes of the fully connected head after the LSTM?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "64",
+      "32"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What early stopping patience and maximum number of epochs were used?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "25",
+      "200"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "Which sites had a log(1+Q) transform applied to discharge?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "Bunchgrass",
+      "Paradise"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What random seed was set before each model instantiation?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "42"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "How many training samples per site does the 85/15 split produce?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "1,241"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What is the initial value of the partition parameter t_m?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "0.35"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What are the bounds on the partition parameter t?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "0.10",
+      "0.60"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What are the values of mu1 and mu2 in the DACP update?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "0.03",
+      "0.50"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What RMSE did the LSTM achieve at Bunchgrass Meadow?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "166.31"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What R-squared did the LSTM achieve at Easy Pass?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "0.616"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What R-squared did the LSTM achieve at Touchet?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "0.821"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What R-squared did the LSTM achieve at Paradise?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "0.838"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What is the MRE at Touchet?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "0.758"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What DACP coverage did Bunchgrass Meadow achieve at the 95% target?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "92.7%"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What DACP coverage did Easy Pass achieve at the 70% target?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "72.3%"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What is the average interval width at Bunchgrass Meadow for the 95% target?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "599.08"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What is the average interval width at Paradise for the 95% target?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "5.55"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What interval score did Bunchgrass Meadow get at the 95% target?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "791.59"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What is the mean discharge at Bunchgrass Meadow?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "716"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What is the maximum discharge at Easy Pass?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "277"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What k_adap values does the reference paper recommend for the 95% and 70% targets?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "0.05",
+      "0.30"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "Which two sites show systematic DACP under-coverage?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "Paradise",
+      "Touchet"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "What is the name of the final code file?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "lstm_dacp_final.py"
+    ],
+    "kind": "lookup"
+  },
+  {
+    "question": "Which watershed had the weakest goodness of fit, and what share of the variance did it explain?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "Swift Creek",
+      "40%"
+    ],
+    "kind": "paraphrase"
+  },
+  {
+    "question": "Which data sources supply the raw weather and snowpack inputs?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "SNOTEL",
+      "NOAA"
+    ],
+    "kind": "paraphrase"
+  },
+  {
+    "question": "Which input gives the network a memory of the previous day's flow?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "DISCHRG_LAG"
+    ],
+    "kind": "paraphrase"
+  },
+  {
+    "question": "When the partition parameter starts at 0.35, what portion of the stored errors is thrown away?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "65%"
+    ],
+    "kind": "paraphrase"
+  },
+  {
+    "question": "Which study suggested looking back 60 to 90 days for snow-driven basins?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "Moghaddasi"
+    ],
+    "kind": "paraphrase"
+  },
+  {
+    "question": "In which journal was the conformal method the project builds on published?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "Mechanical Design"
+    ],
+    "kind": "paraphrase"
+  },
+  {
+    "question": "For the site with one or two huge storms a year, how wide is the 95% band relative to its largest flow?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "4.1%"
+    ],
+    "kind": "paraphrase"
+  },
+  {
+    "question": "What training objective is proposed as a future change for the Touchet watershed?",
+    "expect_source_contains": "Final_Report",
+    "expect_answer_contains": [
+      "NSE loss"
+    ],
+    "kind": "paraphrase"
   }
 ]

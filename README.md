@@ -120,7 +120,7 @@ Returns `answer`, `citations` (number, source, location), `chunks`, `tool_calls`
 and `warnings`. The protocol is plain JSON replies, so it needs only each backend's existing
 `generate(prompt)` and does not depend on any one vendor's tool-calling API.
 
-**Measured on the 15 evaluation questions (answers graded by checking for the expected fact):**
+**Measured in v1 (vector-only retrieval) on the original 15 questions (answers graded by checking for the expected fact); to be re-measured on the 50-question set:**
 
 | Model | Plain one-shot pipeline | Agent loop |
 |---|---|---|
@@ -169,7 +169,7 @@ deploys it to an AWS EC2 Ubuntu server over SSH after the tests pass. See
 
 ## Evaluation
 
-`eval/questions.json` holds 15 known-answer questions grounded in specific numbers from
+`eval/questions.json` holds 50 known-answer questions grounded in specific numbers from
 the final report (R² per site, DACP coverage rates, k_adap value, LSTM architecture
 details, etc.) — the same evidence discipline used elsewhere in this project: report a
 real, checkable number, not a vibe.
@@ -190,17 +190,23 @@ python -m eval.run_eval
   blurs, such as names, `k_adap` or `0.954`. `python -m eval.compare_retrieval` measures
   every strategy on the same index:
 
+  Measured on 50 known-answer questions (42 phrased close to the report, 8 paraphrased to
+  avoid its wording so keyword search gets no free help):
+
   | Strategy | Right source | Fact found | ms / query |
   |---|---|---|---|
-  | Vector only (v1) | 12/15 | 13/15 | ~36 |
-  | **Hybrid (default)** | **14/15** | **15/15** | **~37** |
-  | Hybrid + cross-encoder rerank | 14/15 | 15/15 | ~1,700–2,900 |
+  | Vector only (v1) | 36/50 | 40/50 | ~37 |
+  | Hybrid | 45/50 | 47/50 | ~38 |
+  | **Hybrid + skip near-duplicates (default)** | **46/50** | **48/50** | **~38** |
+  | Hybrid + cross-encoder rerank | 48/50 | 49/50 | ~1,800–1,900 |
 
-  Vector-only search never retrieved the answer to 2 questions (the peak-discharge site and
-  who introduced DACP); hybrid finds both. The remaining right-source miss is answered
-  correctly from a slide. Reranking adds nothing on 15 questions at ~50x the latency, so it
-  is available (`RETRIEVAL_MODE=rerank`) but off by default. Set `RETRIEVAL_MODE=dense` to
-  get the v1 behaviour.
+  Hybrid finds the fact for 8 more questions than vector-only search at the same speed,
+  including all 8 paraphrased ones (vector-only: 6/8). Skipping near-duplicate chunks stops
+  the same slide from two decks taking two of the five slots. Reranking adds one more
+  question at ~50x the latency, so it is available (`RETRIEVAL_MODE=rerank`) but off by
+  default; with 50 questions a one-question gap is within noise. `RETRIEVAL_MODE=dense`
+  and `RETRIEVAL_DEDUPE=0` give the v1 behaviour. Remaining misses: the Touchet R² row is
+  never retrieved, and two facts are found only on slides.
 - **Answer accuracy** — does the generated answer actually contain the expected fact?
   Only computed when a generation backend is reachable, since it needs real generation.
   Measured end-to-end with `llama3.2:1b` (the free local model that fits this machine's
@@ -258,7 +264,7 @@ rag/
   tools.py        search_documents and a read-only SQL tool
   eval_db.py      builds the SQLite database the SQL tool queries
 eval/
-  questions.json  15 known-answer test questions
+  questions.json  50 known-answer test questions
   run_eval.py     retrieval hit-rate + answer-accuracy grading
   publish_results.py  sends a run's results to the eval-api service
 eval-api/         Spring Boot service that stores evaluation runs (own tests, own CI job)
