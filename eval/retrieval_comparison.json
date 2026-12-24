@@ -1,0 +1,120 @@
+{
+  "top_k": 5,
+  "results": [
+    {
+      "mode": "dense",
+      "dedupe": false,
+      "questions": 15,
+      "source_hits": 12,
+      "fact_hits": 13,
+      "ms_per_query": 232.9,
+      "misses": [
+        {
+          "question": "What loss function was used to train the LSTM, and why?",
+          "source_ok": false,
+          "fact_ok": true
+        },
+        {
+          "question": "Which site has the highest peak discharge and what is that value?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "Who introduced the DACP method this report builds on?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "Which site shows the most severe DACP under-coverage across all four targets?",
+          "source_ok": false,
+          "fact_ok": true
+        }
+      ]
+    },
+    {
+      "mode": "dense",
+      "dedupe": true,
+      "questions": 15,
+      "source_hits": 13,
+      "fact_hits": 13,
+      "ms_per_query": 36.1,
+      "misses": [
+        {
+          "question": "Which site has the highest peak discharge and what is that value?",
+          "source_ok": true,
+          "fact_ok": false
+        },
+        {
+          "question": "Who introduced the DACP method this report builds on?",
+          "source_ok": false,
+          "fact_ok": false
+        },
+        {
+          "question": "Which site shows the most severe DACP under-coverage across all four targets?",
+          "source_ok": false,
+          "fact_ok": true
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "dedupe": false,
+      "questions": 15,
+      "source_hits": 14,
+      "fact_hits": 15,
+      "ms_per_query": 37.2,
+      "misses": [
+        {
+          "question": "What loss function was used to train the LSTM, and why?",
+          "source_ok": false,
+          "fact_ok": true
+        }
+      ]
+    },
+    {
+      "mode": "hybrid",
+      "dedupe": true,
+      "questions": 15,
+      "source_hits": 14,
+      "fact_hits": 15,
+      "ms_per_query": 44.6,
+      "misses": [
+        {
+          "question": "What loss function was used to train the LSTM, and why?",
+          "source_ok": false,
+          "fact_ok": true
+        }
+      ]
+    },
+    {
+      "mode": "rerank",
+      "dedupe": false,
+      "questions": 15,
+      "source_hits": 14,
+      "fact_hits": 15,
+      "ms_per_query": 2927.5,
+      "misses": [
+        {
+          "question": "What loss function was used to train the LSTM, and why?",
+          "source_ok": false,
+          "fact_ok": true
+        }
+      ]
+    },
+    {
+      "mode": "rerank",
+      "dedupe": true,
+      "questions": 15,
+      "source_hits": 14,
+      "fact_hits": 15,
+      "ms_per_query": 1691.9,
+      "misses": [
+        {
+          "question": "What loss function was used to train the LSTM, and why?",
+          "source_ok": false,
+          "fact_ok": true
+        }
+      ]
+    }
+  ]
+}

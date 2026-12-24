@@ -1,5 +1,7 @@
 """Core retrieve-then-generate logic, shared by the Flask app and the eval script."""
-from .store import get_collection, embed
+import os
+
+from . import retrieval
 from .llm_backend import get_backend, BackendError
 
 SYSTEM_PROMPT = """You are a research assistant answering questions about a hydrology \
@@ -13,21 +15,13 @@ the numbered context blocks below.
 - If the context does not contain the answer, say so explicitly instead of guessing."""
 
 
-def retrieve(question: str, top_k: int = 5):
-    collection = get_collection()
-    query_vec = embed([question])[0]
-    result = collection.query(query_embeddings=[query_vec], n_results=top_k)
-
-    chunks = []
-    for i in range(len(result["ids"][0])):
-        chunks.append({
-            "id": result["ids"][0][i],
-            "text": result["documents"][0][i],
-            "source": result["metadatas"][0][i]["source"],
-            "loc": result["metadatas"][0][i]["loc"],
-            "distance": result["distances"][0][i],
-        })
-    return chunks
+def retrieve(question: str, top_k: int = 5, mode: str | None = None, dedupe: bool | None = None):
+    """Top-k chunks for a question. Strategy comes from the arguments, else RETRIEVAL_MODE
+    (dense | hybrid | rerank) and RETRIEVAL_DEDUPE (1/0) in the environment."""
+    mode = mode or os.getenv("RETRIEVAL_MODE", "hybrid").lower().strip()
+    if dedupe is None:
+        dedupe = os.getenv("RETRIEVAL_DEDUPE", "0").strip() in ("1", "true", "yes")
+    return retrieval.retrieve(question, top_k=top_k, mode=mode, dedupe=dedupe)
 
 
 def build_prompt(question: str, chunks: list) -> str:

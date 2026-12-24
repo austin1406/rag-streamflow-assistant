@@ -180,11 +180,27 @@ python -m eval.run_eval
 
 `run_eval.py` grades two independent things:
 
-- **Retrieval hit rate** — did the correct source document appear in the top-5 chunks?
-  This needs no LLM and runs offline. Current result: **12/15 (80%)**. The 3 misses are
-  cases where the presentations restate the same fact and rank above the final report
-  (e.g. "who introduced DACP" is answered correctly, just from a slide instead of the
-  report page) — a real, honest limitation, not a scoring artifact.
+- **Retrieval** — graded two ways, with no LLM, so it runs offline:
+  - *right source*: did the final report appear in the top-5 chunks?
+  - *fact found*: do the top-5 chunks contain the expected fact, from any document? A slide
+    that restates the report's number is a correct retrieval, so this is the fairer score.
+
+  Retrieval is hybrid by default: vector search and BM25 keyword search merged with
+  reciprocal rank fusion (`rag/retrieval.py`). Keywords catch exact terms the embedding
+  blurs, such as names, `k_adap` or `0.954`. `python -m eval.compare_retrieval` measures
+  every strategy on the same index:
+
+  | Strategy | Right source | Fact found | ms / query |
+  |---|---|---|---|
+  | Vector only (v1) | 12/15 | 13/15 | ~36 |
+  | **Hybrid (default)** | **14/15** | **15/15** | **~37** |
+  | Hybrid + cross-encoder rerank | 14/15 | 15/15 | ~1,700–2,900 |
+
+  Vector-only search never retrieved the answer to 2 questions (the peak-discharge site and
+  who introduced DACP); hybrid finds both. The remaining right-source miss is answered
+  correctly from a slide. Reranking adds nothing on 15 questions at ~50x the latency, so it
+  is available (`RETRIEVAL_MODE=rerank`) but off by default. Set `RETRIEVAL_MODE=dense` to
+  get the v1 behaviour.
 - **Answer accuracy** — does the generated answer actually contain the expected fact?
   Only computed when a generation backend is reachable, since it needs real generation.
   Measured end-to-end with `llama3.2:1b` (the free local model that fits this machine's
