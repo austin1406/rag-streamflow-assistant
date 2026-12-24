@@ -1,7 +1,7 @@
 """Core retrieve-then-generate logic, shared by the Flask app and the eval script."""
 import os
 
-from . import retrieval
+from . import metrics, retrieval
 from .llm_backend import get_backend, BackendError
 
 SYSTEM_PROMPT = """You are a research assistant answering questions about a hydrology \
@@ -36,13 +36,18 @@ def build_prompt(question: str, chunks: list) -> str:
 
 
 def answer(question: str, top_k: int = 5):
-    chunks = retrieve(question, top_k=top_k)
+    meter = metrics.Meter()
+    chunks = meter.wrap_retrieve(retrieve)(question, top_k=top_k)
     prompt = build_prompt(question, chunks)
+    provider = model = None
     try:
         backend = get_backend()
-        text = backend.generate(prompt)
+        provider, model = backend.name, getattr(backend, "model", None)
+        text = meter.wrap_backend(backend).generate(prompt)
         error = None
     except BackendError as e:
         text = None
         error = str(e)
-    return {"question": question, "chunks": chunks, "answer": text, "error": error}
+    m = meter.result(provider, model)
+    metrics.record("query", question, m, ok=error is None)
+    return {"question": question, "chunks": chunks, "answer": text, "error": error, "metrics": m}

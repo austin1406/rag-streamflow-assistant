@@ -143,6 +143,33 @@ SQL tool allows a single `SELECT` only, on a read-only connection with a SQLite 
 row limit, and time limit; the loop stops after 4 steps; and any citation that does not match
 a passage the agent actually retrieved is dropped and reported in `warnings`.
 
+## Latency and cost per answer
+
+Every response from `/api/query` and `/api/agent` includes a `metrics` block, and one JSON
+line per answer is appended to `data/metrics.jsonl` (`METRICS_LOG` sets the path, `off`
+disables it):
+
+```json
+"metrics": {"retrieval_ms": 39.2, "generation_ms": 12717.5, "total_ms": 12756.8, "llm_calls": 1,
+            "provider": "ollama", "model": "llama3.2:1b", "input_tokens": 1269, "output_tokens": 45,
+            "cost_usd": 0.0}
+```
+
+Token counts come from each provider's own usage report, not an estimate. Cost is computed
+only when a price is known: Ollama is free, and for an API provider you set
+`LLM_PRICE_INPUT_PER_MTOK` / `LLM_PRICE_OUTPUT_PER_MTOK` from its pricing page; otherwise
+`cost_usd` is `null` rather than a guess. The agent's numbers are summed over every model
+call and tool call in the loop.
+
+```bash
+python -m rag.metrics        # p50 / p95 per stage, average tokens, total cost, per endpoint
+```
+
+Measured locally with `llama3.2:1b` on a laptop CPU (3 one-shot answers, 1 agent run):
+retrieval ~39 ms once the embedder is loaded (2.7 s on the first call), generation 12–20 s
+per call; one-shot prompts average ~1,400 input tokens, and an agent run used 4 model calls
+and ~5,200 input tokens. Generation dominates, which is why the hosted demo uses an API model.
+
 ## MCP server
 
 `rag/mcp_server.py` exposes the assistant's tools over the
@@ -270,7 +297,7 @@ pip install -r requirements.txt   # includes pytest
 pytest -v
 ```
 
-107 Python tests (plus 26 Java tests in `eval-api/`) across these layers:
+115 Python tests (plus 26 Java tests in `eval-api/`) across these layers:
 - **`tests/test_chunk.py`, `tests/test_extract.py`** — unit tests for the pure chunking
   logic and the PDF/PPTX/Python extraction functions, run against the real files in
   `data/raw/` (not mocks), asserting known content actually gets extracted correctly.
@@ -287,6 +314,8 @@ pytest -v
   questions, writes the table (with changes against the committed baseline) to the run
   summary, uploads per-question results, and fails if the default strategy loses more than
   one fact or scores below vector-only. `tests/test_compare_retrieval.py` covers the gate.
+- **`tests/test_metrics.py`** — token usage parsing per provider, summing over agent calls,
+  null cost without prices, p50/p95 summary; `tests/conftest.py` keeps tests off the real log.
 - **`tests/test_mcp_server.py`** — the MCP server through a real MCP client (see above).
 - **`tests/test_tools.py`, `tests/test_agent.py`** — the agent's tools and loop, driven by a
   scripted fake backend (no network, no API keys): reply parsing, citation mapping,

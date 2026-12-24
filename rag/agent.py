@@ -12,7 +12,7 @@ retrieved is dropped and flagged instead of being shown to the user.
 import json
 import re
 
-from . import tools
+from . import metrics, tools
 from .llm_backend import BackendError, get_backend
 
 MAX_STEPS = 4
@@ -179,6 +179,27 @@ def _finalize(result: dict, msg: dict, passages: dict) -> None:
 
 
 def run_agent(question, backend=None, retrieve_fn=None, db_path=None, max_steps=MAX_STEPS) -> dict:
+    """Runs the agent loop and attaches per-answer latency, token and cost metrics."""
+    meter = metrics.Meter()
+    if retrieve_fn is None:
+        from .rag import retrieve as retrieve_fn
+    retrieve_fn = meter.wrap_retrieve(retrieve_fn)
+    provider = model = None
+    if backend is None:
+        try:
+            backend = get_backend()
+        except BackendError:
+            backend = None  # the loop reports the error
+    if backend is not None:
+        provider, model = getattr(backend, "name", None), getattr(backend, "model", None)
+        backend = meter.wrap_backend(backend)
+    result = _run_agent_loop(question, backend, retrieve_fn, db_path, max_steps)
+    result["metrics"] = meter.result(provider, model)
+    metrics.record("agent", question, result["metrics"], ok=result["error"] is None)
+    return result
+
+
+def _run_agent_loop(question, backend, retrieve_fn, db_path, max_steps) -> dict:
     result = {
         "question": question,
         "answer": None,

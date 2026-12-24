@@ -1,6 +1,9 @@
 """Pluggable generation backends so the assistant runs on whatever you have: a free local
 Ollama model (zero cost) or an API key you already hold (Anthropic / OpenAI / Groq).
 
+After each generate() call a backend exposes `last_usage` ({"input_tokens", "output_tokens"},
+from the provider's own usage report) for rag/metrics.py.
+
 Backend is chosen by LLM_PROVIDER env var ("ollama" | "anthropic" | "openai" | "groq"),
 or auto-detected from whichever API key is set, falling back to Ollama.
 """
@@ -34,6 +37,13 @@ def _post_with_retry(url: str, **kwargs):
             return response
         _sleep(_retry_wait(response, attempt))
     return response
+
+
+def _chat_completion_text(backend, data: dict) -> str:
+    """Text of an OpenAI-style chat completion; records its token usage on the backend."""
+    usage = data.get("usage") or {}
+    backend.last_usage = {"input_tokens": usage.get("prompt_tokens"), "output_tokens": usage.get("completion_tokens")}
+    return data["choices"][0]["message"]["content"].strip()
 
 
 def _require_key(env_var: str) -> str:
@@ -74,7 +84,9 @@ class OllamaBackend:
             r.raise_for_status()
         except requests.exceptions.ConnectionError as e:
             raise self._unreachable() from e
-        return r.json()["response"].strip()
+        data = r.json()
+        self.last_usage = {"input_tokens": data.get("prompt_eval_count"), "output_tokens": data.get("eval_count")}
+        return data["response"].strip()
 
 
 class AnthropicBackend:
@@ -101,7 +113,10 @@ class AnthropicBackend:
         )
         if r.status_code >= 400:
             raise BackendError(f"Anthropic API error {r.status_code}: {r.text}")
-        return r.json()["content"][0]["text"].strip()
+        data = r.json()
+        usage = data.get("usage") or {}
+        self.last_usage = {"input_tokens": usage.get("input_tokens"), "output_tokens": usage.get("output_tokens")}
+        return data["content"][0]["text"].strip()
 
 
 class OpenAIBackend:
@@ -124,7 +139,7 @@ class OpenAIBackend:
         )
         if r.status_code >= 400:
             raise BackendError(f"OpenAI API error {r.status_code}: {r.text}")
-        return r.json()["choices"][0]["message"]["content"].strip()
+        return _chat_completion_text(self, r.json())
 
 
 class GroqBackend:
@@ -155,7 +170,7 @@ class GroqBackend:
         )
         if r.status_code >= 400:
             raise BackendError(f"Groq API error {r.status_code}: {r.text}")
-        return r.json()["choices"][0]["message"]["content"].strip()
+        return _chat_completion_text(self, r.json())
 
 
 _BACKENDS = {

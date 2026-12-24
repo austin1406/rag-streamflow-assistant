@@ -6,3 +6,4 @@ data/eval.sqlite
 eval/results.json
 .env
 .pytest_cache/
+data/metrics.jsonl
