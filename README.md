@@ -120,7 +120,15 @@ Returns `answer`, `citations` (number, source, location), `chunks`, `tool_calls`
 and `warnings`. The protocol is plain JSON replies, so it needs only each backend's existing
 `generate(prompt)` and does not depend on any one vendor's tool-calling API.
 
-**Measured in v1 (vector-only retrieval) on the original 15 questions (answers graded by checking for the expected fact); to be re-measured on the 50-question set:**
+**v2, hybrid retrieval, 50 questions, `qwen/qwen3.8-27b` on Groq (one-shot pipeline):**
+answers **46/50 (92%)** on the latest run and 43/50 on an earlier one, so expect a few points of
+run-to-run variation. Median latency about 12 s per answer, almost all of it generation (retrieval
+~75 ms), with about 1,460 input and 70 output tokens per answer. Two of the four misses quote an
+older number from the slide deck that the final report revised. The agent loop on 50 questions is
+still being measured: Groq's free tier allows 100 requests a day, so `python -m eval.run_eval
+--agent --resume` finishes the set across days.
+
+**Measured in v1 (vector-only retrieval) on the original 15 questions (answers graded by checking for the expected fact):**
 
 | Model | Plain one-shot pipeline | Agent loop |
 |---|---|---|
@@ -297,7 +305,7 @@ pip install -r requirements.txt   # includes pytest
 pytest -v
 ```
 
-115 Python tests (plus 26 Java tests in `eval-api/`) across these layers:
+122 Python tests (plus 26 Java tests in `eval-api/`) across these layers:
 - **`tests/test_chunk.py`, `tests/test_extract.py`** — unit tests for the pure chunking
   logic and the PDF/PPTX/Python extraction functions, run against the real files in
   `data/raw/` (not mocks), asserting known content actually gets extracted correctly.
