@@ -4,5 +4,7 @@ __pycache__/
 data/chroma/
 data/eval.sqlite
 eval/results.json
+eval/results_agent.json
 .env
 .pytest_cache/
+data/metrics.jsonl

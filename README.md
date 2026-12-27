@@ -120,7 +120,15 @@ Returns `answer`, `citations` (number, source, location), `chunks`, `tool_calls`
 and `warnings`. The protocol is plain JSON replies, so it needs only each backend's existing
 `generate(prompt)` and does not depend on any one vendor's tool-calling API.
 
-**Measured on the 15 evaluation questions (answers graded by checking for the expected fact):**
+**v2, hybrid retrieval, 50 questions, `qwen/qwen3.8-27b` on Groq (one-shot pipeline):**
+answers **46/50 (92%)** on the latest run and 43/50 on an earlier one, so expect a few points of
+run-to-run variation. Median latency about 12 s per answer, almost all of it generation (retrieval
+~75 ms), with about 1,460 input and 70 output tokens per answer. Two of the four misses quote an
+older number from the slide deck that the final report revised. The agent loop on 50 questions is
+still being measured: Groq's free tier allows 100 requests a day, so `python -m eval.run_eval
+--agent --resume` finishes the set across days.
+
+**Measured in v1 (vector-only retrieval) on the original 15 questions (answers graded by checking for the expected fact):**
 
 | Model | Plain one-shot pipeline | Agent loop |
 |---|---|---|
@@ -142,6 +150,75 @@ Guardrails, each covered by tests: tools are whitelisted and their arguments val
 SQL tool allows a single `SELECT` only, on a read-only connection with a SQLite authorizer,
 row limit, and time limit; the loop stops after 4 steps; and any citation that does not match
 a passage the agent actually retrieved is dropped and reported in `warnings`.
+
+## Latency and cost per answer
+
+Every response from `/api/query` and `/api/agent` includes a `metrics` block, and one JSON
+line per answer is appended to `data/metrics.jsonl` (`METRICS_LOG` sets the path, `off`
+disables it):
+
+```json
+"metrics": {"retrieval_ms": 39.2, "generation_ms": 12717.5, "total_ms": 12756.8, "llm_calls": 1,
+            "provider": "ollama", "model": "llama3.2:1b", "input_tokens": 1269, "output_tokens": 45,
+            "cost_usd": 0.0}
+```
+
+Token counts come from each provider's own usage report, not an estimate. Cost is computed
+only when a price is known: Ollama is free, and for an API provider you set
+`LLM_PRICE_INPUT_PER_MTOK` / `LLM_PRICE_OUTPUT_PER_MTOK` from its pricing page; otherwise
+`cost_usd` is `null` rather than a guess. The agent's numbers are summed over every model
+call and tool call in the loop.
+
+```bash
+python -m rag.metrics        # p50 / p95 per stage, average tokens, total cost, per endpoint
+```
+
+Measured locally with `llama3.2:1b` on a laptop CPU (3 one-shot answers, 1 agent run):
+retrieval ~39 ms once the embedder is loaded (2.7 s on the first call), generation 12–20 s
+per call; one-shot prompts average ~1,400 input tokens, and an agent run used 4 model calls
+and ~5,200 input tokens. Generation dominates, which is why the hosted demo uses an API model.
+
+## MCP server
+
+`rag/mcp_server.py` exposes the assistant's tools over the
+[Model Context Protocol](https://modelcontextprotocol.io), so any MCP client (Claude Desktop,
+Cursor, VS Code, the MCP Inspector, another agent) can search the report and query the
+evaluation results. It wraps the same functions as the built-in agent, so argument
+validation and the three-layer read-only SQL protection are shared, not duplicated.
+
+| Kind | Name | What it does |
+|---|---|---|
+| tool | `search_documents(query, top_k=5, mode=None)` | hybrid retrieval; `mode` can be `dense` or `rerank` |
+| tool | `query_eval_results(sql)` | one read-only `SELECT`, at most 50 rows |
+| resource | `eval://schema` | the eval database schema, so a client can write valid SQL |
+| resource | `docs://sources` | indexed documents and chunk counts |
+
+Both tools are annotated read-only. Bad input (empty query, `top_k` over 10, a write
+statement) comes back as an MCP tool error the client's model can read and correct.
+
+```bash
+python -m rag.ingest && python -m rag.eval_db   # build the index and eval database once
+python -m rag.mcp_server                        # stdio
+python -m rag.mcp_server --http --port 8765     # streamable HTTP
+```
+
+Claude Desktop (`claude_desktop_config.json`), with paths for your machine:
+
+```json
+{
+  "mcpServers": {
+    "streamflow-rag": {
+      "command": "/path/to/venv/bin/python",
+      "args": ["-m", "rag.mcp_server"],
+      "cwd": "/path/to/rag-streamflow-assistant"
+    }
+  }
+}
+```
+
+`tests/test_mcp_server.py` drives the server through a real MCP client over the in-memory
+transport: tool listing and schemas, read-only annotations, mode pass-through, tool errors
+for bad input and SQL writes, and resources.
 
 ## Evaluation history API (Spring Boot)
 
@@ -169,7 +246,7 @@ deploys it to an AWS EC2 Ubuntu server over SSH after the tests pass. See
 
 ## Evaluation
 
-`eval/questions.json` holds 15 known-answer questions grounded in specific numbers from
+`eval/questions.json` holds 50 known-answer questions grounded in specific numbers from
 the final report (R² per site, DACP coverage rates, k_adap value, LSTM architecture
 details, etc.) — the same evidence discipline used elsewhere in this project: report a
 real, checkable number, not a vibe.
@@ -180,11 +257,33 @@ python -m eval.run_eval
 
 `run_eval.py` grades two independent things:
 
-- **Retrieval hit rate** — did the correct source document appear in the top-5 chunks?
-  This needs no LLM and runs offline. Current result: **12/15 (80%)**. The 3 misses are
-  cases where the presentations restate the same fact and rank above the final report
-  (e.g. "who introduced DACP" is answered correctly, just from a slide instead of the
-  report page) — a real, honest limitation, not a scoring artifact.
+- **Retrieval** — graded two ways, with no LLM, so it runs offline:
+  - *right source*: did the final report appear in the top-5 chunks?
+  - *fact found*: do the top-5 chunks contain the expected fact, from any document? A slide
+    that restates the report's number is a correct retrieval, so this is the fairer score.
+
+  Retrieval is hybrid by default: vector search and BM25 keyword search merged with
+  reciprocal rank fusion (`rag/retrieval.py`). Keywords catch exact terms the embedding
+  blurs, such as names, `k_adap` or `0.954`. `python -m eval.compare_retrieval` measures
+  every strategy on the same index:
+
+  Measured on 50 known-answer questions (42 phrased close to the report, 8 paraphrased to
+  avoid its wording so keyword search gets no free help):
+
+  | Strategy | Right source | Fact found | ms / query |
+  |---|---|---|---|
+  | Vector only (v1) | 36/50 | 40/50 | ~37 |
+  | Hybrid | 45/50 | 47/50 | ~38 |
+  | **Hybrid + skip near-duplicates (default)** | **46/50** | **48/50** | **~38** |
+  | Hybrid + cross-encoder rerank | 48/50 | 49/50 | ~1,800–1,900 |
+
+  Hybrid finds the fact for 8 more questions than vector-only search at the same speed,
+  including all 8 paraphrased ones (vector-only: 6/8). Skipping near-duplicate chunks stops
+  the same slide from two decks taking two of the five slots. Reranking adds one more
+  question at ~50x the latency, so it is available (`RETRIEVAL_MODE=rerank`) but off by
+  default; with 50 questions a one-question gap is within noise. `RETRIEVAL_MODE=dense`
+  and `RETRIEVAL_DEDUPE=0` give the v1 behaviour. Remaining misses: the Touchet R² row is
+  never retrieved, and two facts are found only on slides.
 - **Answer accuracy** — does the generated answer actually contain the expected fact?
   Only computed when a generation backend is reachable, since it needs real generation.
   Measured end-to-end with `llama3.2:1b` (the free local model that fits this machine's
@@ -206,7 +305,7 @@ pip install -r requirements.txt   # includes pytest
 pytest -v
 ```
 
-89 Python tests (plus 26 Java tests in `eval-api/`) across these layers:
+122 Python tests (plus 26 Java tests in `eval-api/`) across these layers:
 - **`tests/test_chunk.py`, `tests/test_extract.py`** — unit tests for the pure chunking
   logic and the PDF/PPTX/Python extraction functions, run against the real files in
   `data/raw/` (not mocks), asserting known content actually gets extracted correctly.
@@ -214,9 +313,18 @@ pytest -v
   the pluggable backend, with no network calls.
 - **`tests/test_retrieval.py`** — an integration test that builds the real vector index
   into a scratch directory and asserts retrieval hit-rate stays at or above 60% (measured
-  baseline is 80%; the margin absorbs minor embedding-model drift without going flaky).
+  92% with hybrid on 50 questions; the margin absorbs minor embedding-model drift without going flaky).
   This formalizes what `eval/run_eval.py` measures manually into an assertion that fails
   the build on a real regression.
+- **`tests/test_hybrid.py`** — tokenizing, reciprocal rank fusion and near-duplicate
+  skipping; `test_retrieval.py` also fails the build if hybrid ever scores below vector-only.
+- **`retrieval-eval` CI job** — builds the index, scores every retrieval strategy on the 50
+  questions, writes the table (with changes against the committed baseline) to the run
+  summary, uploads per-question results, and fails if the default strategy loses more than
+  one fact or scores below vector-only. `tests/test_compare_retrieval.py` covers the gate.
+- **`tests/test_metrics.py`** — token usage parsing per provider, summing over agent calls,
+  null cost without prices, p50/p95 summary; `tests/conftest.py` keeps tests off the real log.
+- **`tests/test_mcp_server.py`** — the MCP server through a real MCP client (see above).
 - **`tests/test_tools.py`, `tests/test_agent.py`** — the agent's tools and loop, driven by a
   scripted fake backend (no network, no API keys): reply parsing, citation mapping,
   hallucinated-citation handling, retries, the step limit, and SQL safety (every write or
@@ -242,7 +350,7 @@ rag/
   tools.py        search_documents and a read-only SQL tool
   eval_db.py      builds the SQLite database the SQL tool queries
 eval/
-  questions.json  15 known-answer test questions
+  questions.json  50 known-answer test questions
   run_eval.py     retrieval hit-rate + answer-accuracy grading
   publish_results.py  sends a run's results to the eval-api service
 eval-api/         Spring Boot service that stores evaluation runs (own tests, own CI job)

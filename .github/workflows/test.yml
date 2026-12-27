@@ -17,7 +17,7 @@ jobs:
           python-version: "3.11"
           cache: "pip"
 
-      - name: Cache HuggingFace embedding model
+      - name: Cache HuggingFace models
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
@@ -31,3 +31,40 @@ jobs:
 
       - name: Run tests
         run: pytest -v
+
+  retrieval-eval:
+    # Scores every retrieval strategy on the 50 eval questions, writes the table to the run
+    # summary, and fails if the default strategy regresses against the committed baseline.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Cache HuggingFace models (embedder + reranker)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-minilm-embed-ms-marco-rerank
+
+      - name: Install CPU-only torch
+        run: pip install --index-url https://download.pytorch.org/whl/cpu torch
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build the index
+        run: python -m rag.ingest
+
+      - name: Compare retrieval strategies and check for regressions
+        run: python -m eval.compare_retrieval --markdown "$GITHUB_STEP_SUMMARY" --check
+
+      - name: Upload per-question results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-comparison
+          path: eval/retrieval_comparison.json

@@ -46,3 +46,22 @@ def test_retrieval_hit_rate_meets_baseline(indexed_corpus):
 def test_retrieval_returns_relevant_chunk_for_a_known_fact(indexed_corpus):
     chunks = retrieve("What R-squared did Bunchgrass Meadow achieve?", top_k=5)
     assert any("0.954" in c["text"] for c in chunks)
+
+
+def test_hybrid_retrieval_is_at_least_as_good_as_dense(indexed_corpus):
+    """On 50 questions hybrid measured 45 right source / 47 fact found vs dense 36 / 40."""
+    from eval.run_eval import grade_fact
+    questions = json.loads(QUESTIONS_PATH.read_text(encoding="utf-8"))
+
+    def score(mode):
+        source = fact = 0
+        for q in questions:
+            chunks = retrieve(q["question"], top_k=5, mode=mode)
+            source += grade_retrieval(chunks, q["expect_source_contains"])
+            fact += grade_fact(chunks, q["expect_answer_contains"])
+        return source, fact
+
+    dense_source, dense_fact = score("dense")
+    hybrid_source, hybrid_fact = score("hybrid")
+    assert hybrid_source >= dense_source and hybrid_fact >= dense_fact
+    assert hybrid_fact >= 0.9 * len(questions)
