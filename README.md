@@ -1,7 +1,7 @@
-# Streamflow RAG Assistant
+# RAG Research Assistant
 
-[![Tests](https://github.com/austin1406/rag-streamflow-assistant/actions/workflows/test.yml/badge.svg)](https://github.com/austin1406/rag-streamflow-assistant/actions/workflows/test.yml)
-[![Deploy](https://github.com/austin1406/rag-streamflow-assistant/actions/workflows/deploy.yml/badge.svg)](https://github.com/austin1406/rag-streamflow-assistant/actions/workflows/deploy.yml)
+[![Tests](https://github.com/austin1406/rag-research-assistant/actions/workflows/test.yml/badge.svg)](https://github.com/austin1406/rag-research-assistant/actions/workflows/test.yml)
+[![Deploy](https://github.com/austin1406/rag-research-assistant/actions/workflows/deploy.yml/badge.svg)](https://github.com/austin1406/rag-research-assistant/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A citation-grounded question-answering system over a real research artifact: my
@@ -210,7 +210,7 @@ Claude Desktop (`claude_desktop_config.json`), with paths for your machine:
     "streamflow-rag": {
       "command": "/path/to/venv/bin/python",
       "args": ["-m", "rag.mcp_server"],
-      "cwd": "/path/to/rag-streamflow-assistant"
+      "cwd": "/path/to/rag-research-assistant"
     }
   }
 }

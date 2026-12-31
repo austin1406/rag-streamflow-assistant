@@ -4,7 +4,7 @@ Every push to `master` that passes the **Tests** workflow triggers **Deploy**
 (`.github/workflows/deploy.yml`):
 
 1. **build**: builds the Docker image (vector index and embedding model baked in) and pushes
-   it to GitHub Container Registry as `ghcr.io/austin1406/rag-streamflow-assistant`, tagged
+   it to GitHub Container Registry as `ghcr.io/austin1406/rag-research-assistant`, tagged
    `latest` and with the commit SHA.
 2. **deploy**: SSHes into your EC2 instance, pulls that exact SHA, restarts the container, and
    waits for `/health` to pass. If `EC2_HOST` / `EC2_SSH_KEY` are not set, this step is skipped
@@ -25,7 +25,7 @@ Every push to `master` that passes the **Tests** workflow triggers **Deploy**
 
 ```bash
 ssh -i your-key.pem ubuntu@<EC2_PUBLIC_IP>
-curl -fsSLO https://raw.githubusercontent.com/austin1406/rag-streamflow-assistant/master/deploy/bootstrap_ec2.sh
+curl -fsSLO https://raw.githubusercontent.com/austin1406/rag-research-assistant/master/deploy/bootstrap_ec2.sh
 bash bootstrap_ec2.sh
 ```
 

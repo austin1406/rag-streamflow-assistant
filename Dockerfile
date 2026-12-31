@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 
-LABEL org.opencontainers.image.source="https://github.com/austin1406/rag-streamflow-assistant"
+LABEL org.opencontainers.image.source="https://github.com/austin1406/rag-research-assistant"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

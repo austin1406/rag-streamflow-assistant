@@ -1,6 +1,6 @@
 # Streamflow Eval API
 
-A small Spring Boot REST API, part of the [Streamflow RAG Assistant](../README.md), that stores
+A small Spring Boot REST API, part of the [RAG Research Assistant](../README.md), that stores
 and summarizes its evaluation runs. Each run records which evaluation questions retrieval got
 right and, when a generation backend was available, which answers were correct, then reports hit
 rates so you can compare runs over time. The RAG project publishes results to it with
